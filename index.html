@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>錢本本</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#F7F5F0;--surface:#FFFFFF;--surface2:#F0EDE6;--border:#E2DDD6;
+  --text:#1A1814;--text2:#6B6660;--text3:#A09A94;
+  --accent:#2D5016;--accent-light:#EBF2E3;
+  --income:#0F5FA1;--income-light:#E6F1FB;
+  --danger:#C0392B;--danger-light:#FDECEA;
+  --warning:#D4800A;--warning-light:#FEF3E2;
+  --radius:10px;--radius-lg:16px;
+  --shadow:0 1px 3px rgba(0,0,0,0.08),0 4px 12px rgba(0,0,0,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6}
+.app{display:flex;min-height:100vh}
+.sidebar{width:248px;min-width:248px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-header{padding:22px 20px 14px;border-bottom:1px solid var(--border)}
+.logo{font-size:17px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:8px}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-size:13px}
+.sidebar-section{padding:10px 12px 0}
+.sidebar-label{font-size:10.5px;font-weight:600;color:var(--text3);letter-spacing:.9px;text-transform:uppercase;padding:0 8px;margin-bottom:5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-light);color:var(--accent);font-weight:500}
+.nav-item.income-nav.active{background:var(--income-light);color:var(--income)}
+.nav-item .nav-icon{font-size:14px;width:18px;text-align:center}
+.type-badge{font-size:10px;padding:1px 6px;border-radius:10px;margin-left:auto;font-weight:500}
+.badge-expense{background:#FEE8E6;color:#B83B2C}
+.badge-income{background:var(--income-light);color:var(--income)}
+.sidebar-divider{height:1px;background:var(--border);margin:10px 12px}
+.add-book-btn{display:flex;align-items:center;gap:7px;margin:6px 12px 10px;padding:7px 12px;border-radius:8px;border:1.5px dashed var(--border);background:none;color:var(--text3);font-size:12.5px;cursor:pointer;width:calc(100% - 24px);transition:all .15s;font-family:inherit}
+.add-book-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+.currency-bar{padding:8px 14px;background:var(--surface2);border-top:1px solid var(--border);margin-top:auto}
+.currency-label{font-size:10.5px;color:var(--text3);margin-bottom:4px;font-weight:500}
+.currency-select{width:100%;border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:12px;background:var(--surface);color:var(--text);font-family:inherit;outline:none}
+.main{flex:1;padding:30px 36px;overflow-y:auto;max-width:960px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:26px;gap:12px}
+.page-title{font-size:21px;font-weight:700;letter-spacing:-.4px}
+.page-subtitle{font-size:12.5px;color:var(--text3);margin-top:2px}
+.topbar-actions{display:flex;gap:8px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12.5px;font-family:inherit;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--surface2);border-color:var(--text3)}
+.btn-primary{background:var(--accent);color:white;border-color:var(--accent)}
+.btn-primary:hover{background:#1e3a0e}
+.btn-income{background:var(--income);color:white;border-color:var(--income)}
+.btn-income:hover{background:#0a3f6e}
+.btn-danger{color:var(--danger);border-color:var(--danger)}
+.btn-danger:hover{background:var(--danger-light)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:24px}
+.summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;box-shadow:var(--shadow)}
+.summary-label{font-size:11.5px;color:var(--text3);margin-bottom:5px;font-weight:500}
+.summary-value{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;letter-spacing:-.3px}
+.sv-positive{color:var(--accent)}.sv-income{color:var(--income)}.sv-negative{color:var(--danger)}.sv-warn{color:var(--warning)}
+.summary-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.bar-wrap{margin-top:8px}.bar-track{height:4px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.net-banner{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 22px;margin-bottom:24px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);flex-wrap:wrap}
+.net-item{flex:1;text-align:center;min-width:80px}
+.net-lbl{font-size:11.5px;color:var(--text3);margin-bottom:4px}
+.net-val{font-family:'DM Mono',monospace;font-size:18px;font-weight:600}
+.net-div{width:1px;height:44px;background:var(--border)}
+.net-op{font-size:18px;color:var(--text3)}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-size:13.5px;font-weight:600}
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);margin-bottom:22px}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--surface2);padding:9px 13px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+thead th.th-right{text-align:right}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#FAFAF8}
+tbody td{padding:9px 13px}
+.td-date{font-size:12px;color:var(--text3);width:108px;font-family:'DM Mono',monospace}
+.td-curr{width:56px;font-size:12px;color:var(--text3)}
+.td-amt{text-align:right;font-family:'DM Mono',monospace;font-size:13.5px;font-weight:500;width:130px}
+.td-amt-income{color:var(--income)}
+.td-act{width:50px;text-align:right}
+.del-btn{opacity:0;background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:4px;transition:all .15s}
+tbody tr:hover .del-btn{opacity:1}
+.del-btn:hover{color:var(--danger);background:var(--danger-light)}
+.edit-inp{border:none;background:transparent;font-family:inherit;font-size:inherit;color:inherit;width:100%;outline:none;padding:0}
+.edit-inp:focus{background:var(--accent-light);border-radius:4px;padding:2px 6px;margin:-2px -6px;width:calc(100% + 12px)}
+.amt-inp{font-family:'DM Mono',monospace;font-size:13.5px;font-weight:500;text-align:right}
+.tfoot-row td{padding:9px 13px;font-size:12.5px;background:var(--surface2);border-top:2px solid var(--border)}
+.tf-lbl{font-weight:600;color:var(--text)}
+.tf-val{text-align:right;font-family:'DM Mono',monospace;font-weight:600;font-size:14px}
+.tf-ok{color:var(--accent)}.tf-warn{color:var(--warning)}.tf-over{color:var(--danger)}.tf-income{color:var(--income)}
+.add-row-wrap{padding:7px 13px;border-top:1px dashed var(--border)}
+.add-row-form{display:flex;gap:8px;align-items:center}
+.add-row-form input,.add-row-form select{border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-family:inherit;font-size:12.5px;background:var(--bg);color:var(--text);outline:none;transition:border .15s}
+.add-row-form input:focus,.add-row-form select:focus{border-color:var(--accent);background:var(--surface)}
+.inp-date{width:126px}.inp-note{flex:1}.inp-curr{width:70px}.inp-amt{width:100px;text-align:right;font-family:'DM Mono',monospace}
+.add-btn{border:none;border-radius:7px;padding:6px 13px;font-family:inherit;font-size:12.5px;cursor:pointer;color:white;white-space:nowrap}
+.add-btn-exp{background:var(--accent)}.add-btn-exp:hover{background:#1e3a0e}
+.add-btn-inc{background:var(--income)}.add-btn-inc:hover{background:#0a3f6e}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow)}
+.chart-title{font-size:12.5px;font-weight:600;margin-bottom:14px}
+.chart-wrap{height:190px}
+.tabs{display:flex;gap:4px;margin-bottom:22px;background:var(--surface2);padding:4px;border-radius:10px;width:fit-content}
+.tab-btn{padding:6px 16px;border-radius:7px;border:none;background:none;font-family:inherit;font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s}
+.tab-btn.active{background:var(--surface);color:var(--text);font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.period-badge{font-size:10.5px;padding:2px 7px;border-radius:20px;font-weight:500;margin-left:5px}
+.pb-week{background:#E8F0FE;color:#1A55C4}.pb-month{background:#E3F2E6;color:#2D6A4F}.pb-year{background:#FEF3E2;color:#B45309}
+.notif-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow)}
+.notif-title{font-size:14px;font-weight:600;margin-bottom:14px}
+.notif-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}
+.notif-row:last-child{border-bottom:none;padding-bottom:0}
+.notif-icon{font-size:20px;width:28px;text-align:center}
+.notif-info{flex:1}
+.notif-info-title{font-size:13px;font-weight:500;margin-bottom:1px}
+.notif-info-desc{font-size:11.5px;color:var(--text3)}
+.notif-controls{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.toggle-wrap{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle-wrap input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer;margin:0;z-index:1}
+.toggle-track{position:absolute;inset:0;background:var(--border);border-radius:10px;transition:background .2s}
+.toggle-wrap input:checked~.toggle-track{background:var(--accent)}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;background:white;border-radius:50%;transition:transform .2s;pointer-events:none}
+.toggle-wrap input:checked~.toggle-thumb{transform:translateX(16px)}
+.time-inp{border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-family:'DM Mono',monospace;font-size:13px;background:var(--bg);color:var(--text);outline:none;width:88px}
+.pct-inp{border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-family:'DM Mono',monospace;font-size:13px;background:var(--bg);color:var(--text);outline:none;width:64px;text-align:right}
+.status-badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+.sb-on{background:var(--accent-light);color:var(--accent)}.sb-off{background:var(--surface2);color:var(--text3)}
+.notif-log{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.log-head{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px}
+.log-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+.log-item:last-child{border-bottom:none}
+.log-time{color:var(--text3);font-family:'DM Mono',monospace;font-size:11px;white-space:nowrap;padding-top:2px}
+.log-dot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.dot-daily{background:#1A55C4}.dot-budget{background:var(--warning)}
+.rates-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.rate-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;text-align:center}
+.rate-code{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.5px;margin-bottom:4px}
+.rate-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:500}
+.rate-note{font-size:10px;color:var(--text3);margin-top:2px}
+.cross-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px}
+.book-check{display:flex;align-items:center;gap:9px;padding:11px 13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:all .15s;user-select:none}
+.book-check:hover{border-color:var(--accent)}
+.book-check.ck-exp{border-color:var(--accent);background:var(--accent-light)}
+.book-check.ck-inc{border-color:var(--income);background:var(--income-light)}
+.book-check input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--accent);flex-shrink:0}
+.ck-label{flex:1;font-size:13px;font-weight:500}
+.ck-amt{font-family:'DM Mono',monospace;font-size:12.5px;color:var(--text2)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:26px 30px;width:480px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,0.14);transform:translateY(8px);transition:transform .2s;max-height:90vh;overflow-y:auto}
+.modal-overlay.show .modal{transform:translateY(0)}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:18px}
+.form-row{margin-bottom:14px}
+.form-label{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.4px;text-transform:uppercase;margin-bottom:5px}
+.form-input{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-family:inherit;font-size:13.5px;background:var(--bg);color:var(--text);outline:none;transition:border .15s}
+.form-input:focus{border-color:var(--accent);background:var(--surface)}
+.inline-rows{display:flex;gap:11px}
+.inline-rows .form-row{flex:1;margin-bottom:0}
+.form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+.tag-select{display:flex;flex-wrap:wrap;gap:7px}
+.tag-opt{padding:4px 11px;border-radius:20px;border:1px solid var(--border);font-size:12.5px;cursor:pointer;transition:all .15s;user-select:none}
+.tag-opt:hover{border-color:var(--accent);color:var(--accent)}
+.tag-opt.selected{background:var(--accent);color:white;border-color:var(--accent)}
+.custom-tag-row{display:flex;gap:7px;margin-top:7px}
+.custom-tag-row input{flex:1;border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-family:inherit;font-size:12.5px;background:var(--bg);color:var(--text);outline:none}
+.type-toggle{display:flex;gap:8px;margin-bottom:2px}
+.type-opt{flex:1;padding:9px;border-radius:8px;border:1.5px solid var(--border);text-align:center;cursor:pointer;transition:all .15s;font-size:13px}
+.type-opt.sel-exp{border-color:var(--accent);background:var(--accent-light);color:var(--accent);font-weight:500}
+.type-opt.sel-inc{border-color:var(--income);background:var(--income-light);color:var(--income);font-weight:500}
+.empty-state{text-align:center;padding:36px 24px;color:var(--text3)}
+.empty-icon{font-size:30px;margin-bottom:8px}
+.empty-text{font-size:14px;color:var(--text2);font-weight:500;margin-bottom:4px}
+.empty-hint{font-size:12.5px}
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(16px);background:#1A1814;color:white;padding:9px 18px;border-radius:22px;font-size:13px;opacity:0;transition:all .3s;pointer-events:none;z-index:9999;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+@media(max-width:700px){.sidebar{display:none}.main{padding:18px 14px}.summary-grid{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}.cross-grid{grid-template-columns:1fr}.rates-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header"><div class="logo"><div class="logo-icon">錢</div>錢本本</div></div>
+  <div class="sidebar-section" style="margin-top:10px">
+    <div class="sidebar-label">功能</div>
+    <button class="nav-item active" id="nav-overview" onclick="showPage('overview')"><span class="nav-icon">📊</span>總覽</button>
+    <button class="nav-item" id="nav-cross" onclick="showPage('cross')"><span class="nav-icon">🔗</span>跨帳本統計</button>
+    <button class="nav-item" id="nav-currency" onclick="showPage('currency')"><span class="nav-icon">💱</span>貨幣換算</button>
+    <button class="nav-item" id="nav-notif" onclick="showPage('notif')"><span class="nav-icon">🔔</span>提醒設定</button>
+  </div>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section"><div class="sidebar-label">支出帳本</div><div id="exp-nav"></div></div>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section"><div class="sidebar-label">收入帳本</div><div id="inc-nav"></div></div>
+  <button class="add-book-btn" onclick="openNewBookModal()">＋ 新增帳本</button>
+  <div class="currency-bar">
+    <div class="currency-label">顯示貨幣</div>
+    <select class="currency-select" id="main-cur-sel" onchange="setMainCur(this.value)">
+      <option value="TWD">🇹🇼 NT$ 台幣</option>
+      <option value="CNY">🇨🇳 ¥ 人民幣</option>
+      <option value="USD">🇺🇸 $ 美元</option>
+      <option value="HKD">🇭🇰 HK$ 港幣</option>
+      <option value="EUR">🇪🇺 € 歐元</option>
+    </select>
+  </div>
+</aside>
+<main class="main" id="main"></main>
+</div>
+
+<div class="modal-overlay" id="book-modal">
+  <div class="modal">
+    <div class="modal-title" id="bm-title">新增帳本</div>
+    <div class="form-row">
+      <div class="form-label">帳本類型</div>
+      <div class="type-toggle">
+        <div class="type-opt sel-exp" id="type-exp" onclick="selType('expense')">💸 支出帳本</div>
+        <div class="type-opt" id="type-inc" onclick="selType('income')">💰 收入帳本</div>
+      </div>
+    </div>
+    <div class="form-row"><div class="form-label">帳本名稱</div><input class="form-input" id="bm-name" placeholder="例：食物帳本" maxlength="20"></div>
+    <div class="form-row" id="bm-tag-row">
+      <div class="form-label">類型標籤</div>
+      <div class="tag-select" id="bm-tags">
+        <div class="tag-opt" data-tag="食物" data-type="expense">🍜 食物</div>
+        <div class="tag-opt" data-tag="日用" data-type="expense">🛒 日用</div>
+        <div class="tag-opt" data-tag="通勤" data-type="expense">🚌 通勤</div>
+        <div class="tag-opt" data-tag="學習" data-type="expense">📚 學習</div>
+        <div class="tag-opt" data-tag="娛樂" data-type="expense">🎮 娛樂</div>
+        <div class="tag-opt" data-tag="愛好" data-type="expense">🎨 愛好</div>
+        <div class="tag-opt" data-tag="醫療" data-type="expense">🏥 醫療</div>
+        <div class="tag-opt" data-tag="薪資" data-type="income">💼 薪資</div>
+        <div class="tag-opt" data-tag="投資" data-type="income">📈 投資</div>
+        <div class="tag-opt" data-tag="兼職" data-type="income">💻 兼職</div>
+        <div class="tag-opt" data-tag="其他" data-type="both">📌 其他</div>
+      </div>
+      <div class="custom-tag-row"><input id="bm-custom-tag" placeholder="自訂標籤" maxlength="10"><button class="btn btn-sm" onclick="addCustomTag()">加入</button></div>
+    </div>
+    <div class="inline-rows">
+      <div class="form-row"><div class="form-label">時間跨度</div><select class="form-input" id="bm-period"><option value="month">月帳本</option><option value="week">週帳本</option><option value="year">年帳本</option></select></div>
+      <div class="form-row"><div class="form-label">帳本貨幣</div><select class="form-input" id="bm-cur"><option value="TWD">NT$ 台幣</option><option value="CNY">¥ 人民幣</option><option value="USD">$ 美元</option><option value="HKD">HK$ 港幣</option><option value="EUR">€ 歐元</option></select></div>
+    </div>
+    <div class="form-row" id="bm-budget-row"><div class="form-label">預算（可選）</div><input class="form-input" id="bm-budget" type="number" placeholder="0" min="0"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" id="bm-save-btn" onclick="saveBook()">儲存帳本</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════ CONSTANTS ═══════════════
+const CUR={TWD:{sym:'NT$',name:'台幣'},CNY:{sym:'¥',name:'人民幣'},USD:{sym:'$',name:'美元'},HKD:{sym:'HK$',name:'港幣'},EUR:{sym:'€',name:'歐元'}};
+const BASE_RATES={TWD:1,CNY:4.38,USD:32.1,HKD:4.10,EUR:34.8}; // 1 unit = X TWD
+
+// ═══════════════ STATE ═══════════════
+let S={books:[],entries:{},activeBook:null,editBook:null,mainCur:'TWD',selTag:null,bookType:'expense',
+  notif:{dailyOn:false,dailyTime:'21:00',budgetOn:false,budgetPct:80,log:[]},
+  customRates:{}};
+let page='book',bookTab='entries',crossSel=[];
+let notifTimer=null,budgetTimer=null;
+
+// ═══════════════ UTILS ═══════════════
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const emoji={食物:'🍜',日用:'🛒',通勤:'🚌',學習:'📚',娛樂:'🎮',愛好:'🎨',醫療:'🏥',薪資:'💼',投資:'📈',兼職:'💻',其他:'📌'};
+const tagIcon=t=>emoji[t]||'📋';
+const PL={week:'週',month:'月',year:'年'};
+const PC={week:'pb-week',month:'pb-month',year:'pb-year'};
+
+function toTWD(amt,cur){return amt*((S.customRates[cur])||BASE_RATES[cur]||1)}
+function toMain(amt,cur){return toTWD(amt,cur)/((S.customRates[S.mainCur])||BASE_RATES[S.mainCur]||1)}
+function fmtM(amt,cur){return (CUR[S.mainCur]?.sym||'NT$')+Math.round(toMain(amt,cur||S.mainCur)).toLocaleString()}
+const sym=()=>CUR[S.mainCur]?.sym||'NT$';
+function bookSpend(id){const b=S.books.find(x=>x.id===id);return(S.entries[id]||[]).reduce((s,e)=>s+toMain(e.amount,e.currency||b?.currency||'TWD'),0)}
+
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+
+// ═══════════════ PERSIST ═══════════════
+function save(){localStorage.setItem('mb_v2',JSON.stringify({books:S.books,entries:S.entries,mainCur:S.mainCur,notif:S.notif,customRates:S.customRates}))}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem('mb_v2')||'{}');
+    S.books=d.books||[];S.entries=d.entries||{};S.mainCur=d.mainCur||'TWD';
+    if(d.notif)S.notif={...S.notif,...d.notif};
+    S.customRates=d.customRates||{};
+  }catch(e){S.books=[];S.entries={}}
+  if(!S.books.length)seedDemo();
+}
+function seedDemo(){
+  const m=new Date().toISOString().slice(0,7);
+  const b1={id:uid(),name:'食物帳本',tag:'食物',period:'month',budget:8000,type:'expense',currency:'TWD'};
+  const b2={id:uid(),name:'通勤帳本',tag:'通勤',period:'month',budget:2000,type:'expense',currency:'TWD'};
+  const b3={id:uid(),name:'娛樂帳本',tag:'娛樂',period:'month',budget:3000,type:'expense',currency:'TWD'};
+  const b4={id:uid(),name:'每月薪資',tag:'薪資',period:'month',budget:0,type:'income',currency:'TWD'};
+  S.books=[b1,b2,b3,b4];
+  S.entries[b1.id]=[{id:uid(),date:`${m}-03`,note:'早午餐',amount:180,currency:'TWD'},{id:uid(),date:`${m}-05`,note:'超市採買',amount:620,currency:'TWD'},{id:uid(),date:`${m}-08`,note:'晚餐外食',amount:350,currency:'TWD'},{id:uid(),date:`${m}-10`,note:'咖啡廳',amount:220,currency:'TWD'},{id:uid(),date:`${m}-12`,note:'便利商店',amount:95,currency:'TWD'}];
+  S.entries[b2.id]=[{id:uid(),date:`${m}-02`,note:'悠遊卡儲值',amount:500,currency:'TWD'},{id:uid(),date:`${m}-10`,note:'計程車',amount:280,currency:'TWD'}];
+  S.entries[b3.id]=[{id:uid(),date:`${m}-04`,note:'電影票',amount:360,currency:'TWD'},{id:uid(),date:`${m}-09`,note:'Switch遊戲',amount:960,currency:'TWD'}];
+  S.entries[b4.id]=[{id:uid(),date:`${m}-05`,note:'月薪',amount:45000,currency:'TWD'},{id:uid(),date:`${m}-05`,note:'年終獎金',amount:8000,currency:'TWD'}];
+  save();
+}
+
+// ═══════════════ NAVIGATION ═══════════════
+function showPage(p,bid){
+  page=p;
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  const navMap={overview:'nav-overview',cross:'nav-cross',currency:'nav-currency',notif:'nav-notif'};
+  if(navMap[p])document.getElementById(navMap[p]).classList.add('active');
+  else if(p==='book'){if(bid)S.activeBook=bid;const el=document.getElementById('nav-'+S.activeBook);if(el)el.classList.add('active')}
+  const renders={overview:renderOverview,cross:renderCross,currency:renderCurrency,notif:renderNotif,book:renderBook};
+  renders[p]?.();
+}
+function openBook(id){S.activeBook=id;bookTab='entries';showPage('book',id)}
+function setMainCur(c){S.mainCur=c;save();renderSidebar();rerenderCur()}
+function rerenderCur(){const r={overview:renderOverview,book:renderBook,cross:renderCross,currency:renderCurrency};r[page]?.()}
+
+function renderSidebar(){
+  const expB=S.books.filter(b=>b.type==='expense'||!b.type);
+  const incB=S.books.filter(b=>b.type==='income');
+  document.getElementById('exp-nav').innerHTML=expB.map(b=>`<button class="nav-item" id="nav-${b.id}" onclick="openBook('${b.id}')"><span class="nav-icon">${tagIcon(b.tag)}</span>${b.name}<span class="type-badge badge-expense">支出</span></button>`).join('');
+  document.getElementById('inc-nav').innerHTML=incB.map(b=>`<button class="nav-item income-nav" id="nav-${b.id}" onclick="openBook('${b.id}')"><span class="nav-icon">${tagIcon(b.tag)}</span>${b.name}<span class="type-badge badge-income">收入</span></button>`).join('');
+  document.getElementById('main-cur-sel').value=S.mainCur;
+  const active={overview:'nav-overview',cross:'nav-cross',currency:'nav-currency',notif:'nav-notif'};
+  if(active[page])document.getElementById(active[page]).classList.add('active');
+  else{const el=document.getElementById('nav-'+S.activeBook);if(el)el.classList.add('active')}
+}
+
+// ═══════════════ OVERVIEW ═══════════════
+function renderOverview(){
+  const s=sym();
+  const expB=S.books.filter(b=>b.type==='expense'||!b.type);
+  const incB=S.books.filter(b=>b.type==='income');
+  const totExp=expB.reduce((t,b)=>t+bookSpend(b.id),0);
+  const totInc=incB.reduce((t,b)=>t+bookSpend(b.id),0);
+  const totBudget=expB.reduce((t,b)=>t+(b.budget>0?toMain(b.budget,b.currency||'TWD'):0),0);
+  const net=totInc-totExp;
+  const pct=totBudget>0?Math.min(100,totExp/totBudget*100):0;
+  const bc=pct>90?'#C0392B':pct>70?'#D4800A':'#2D5016';
+
+  const expCards=expB.map(b=>{
+    const sp=bookSpend(b.id);const bm=b.budget>0?toMain(b.budget,b.currency||'TWD'):0;
+    const rem=bm-sp;const bp=bm>0?Math.min(100,sp/bm*100):0;const bbc=bp>90?'#C0392B':bp>70?'#D4800A':'#2D5016';
+    return `<div class="summary-card" style="cursor:pointer" onclick="openBook('${b.id}')">
+      <div class="summary-label">${tagIcon(b.tag)} ${b.name} <span class="period-badge ${PC[b.period]}">${PL[b.period]}</span></div>
+      <div class="summary-value">${s}${Math.round(sp).toLocaleString()}</div>
+      <div class="summary-sub">預算 ${s}${Math.round(bm).toLocaleString()} · 剩 <span style="color:${rem>=0?'var(--accent)':'var(--danger)'}">${s}${Math.round(rem).toLocaleString()}</span></div>
+      <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:${bp}%;background:${bbc}"></div></div></div>
+    </div>`;
+  }).join('');
+
+  const incCards=incB.map(b=>{
+    const inc=bookSpend(b.id);
+    return `<div class="summary-card" style="cursor:pointer;border-left:3px solid var(--income)" onclick="openBook('${b.id}')">
+      <div class="summary-label">${tagIcon(b.tag)} ${b.name} <span class="period-badge ${PC[b.period]}">${PL[b.period]}</span></div>
+      <div class="summary-value sv-income">${s}${Math.round(inc).toLocaleString()}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('main').innerHTML=`
+    <div class="topbar">
+      <div><div class="page-title">總覽</div><div class="page-subtitle">主要貨幣：${CUR[S.mainCur]?.name} (${S.mainCur})</div></div>
+      <div class="topbar-actions"><button class="btn" onclick="exportCSV()">⬇ 匯出 CSV</button><button class="btn btn-primary" onclick="openNewBookModal()">＋ 新增帳本</button></div>
+    </div>
+    <div class="net-banner">
+      <div class="net-item"><div class="net-lbl">總收入</div><div class="net-val" style="color:var(--income)">${s}${Math.round(totInc).toLocaleString()}</div></div>
+      <div class="net-div"></div><div class="net-op">−</div><div class="net-div"></div>
+      <div class="net-item"><div class="net-lbl">總支出</div><div class="net-val" style="color:var(--danger)">${s}${Math.round(totExp).toLocaleString()}</div></div>
+      <div class="net-div"></div><div class="net-op">=</div><div class="net-div"></div>
+      <div class="net-item"><div class="net-lbl">結餘</div><div class="net-val" style="color:${net>=0?'var(--accent)':'var(--danger)'}">${s}${Math.round(net).toLocaleString()}</div></div>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-card"><div class="summary-label">支出總計</div><div class="summary-value sv-negative">${s}${Math.round(totExp).toLocaleString()}</div><div class="summary-sub">${expB.length} 個支出帳本</div></div>
+      <div class="summary-card"><div class="summary-label">支出預算</div><div class="summary-value">${s}${Math.round(totBudget).toLocaleString()}</div><div class="summary-sub">已用 ${pct.toFixed(1)}%</div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${bc}"></div></div></div></div>
+      <div class="summary-card"><div class="summary-label">本月結餘</div><div class="summary-value ${net>=0?'sv-positive':'sv-negative'}">${s}${Math.round(net).toLocaleString()}</div><div class="summary-sub">${net>=0?'收支平衡 ✓':'⚠ 支出超過收入'}</div></div>
+    </div>
+    ${expCards?`<div class="section-header"><div class="section-title">💸 支出帳本</div></div><div class="summary-grid">${expCards}</div>`:''}
+    ${incCards?`<div class="section-header"><div class="section-title">💰 收入帳本</div></div><div class="summary-grid">${incCards}</div>`:''}
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">支出類別佔比</div><div class="chart-wrap"><canvas id="c-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">收支對比</div><div class="chart-wrap"><canvas id="c-bar"></canvas></div></div>
+    </div>`;
+
+  if(expB.length){
+    const cls=['#2D5016','#8B4513','#B45309','#7C3AED','#0F766E','#C2410C'];
+    new Chart(document.getElementById('c-pie'),{type:'doughnut',data:{labels:expB.map(b=>b.name),datasets:[{data:expB.map(b=>bookSpend(b.id)),backgroundColor:cls.slice(0,expB.length),borderWidth:2,borderColor:'#fff'}]},options:{plugins:{legend:{position:'bottom',labels:{font:{family:'Noto Sans TC',size:12},padding:10}}},cutout:'58%'}});
+    new Chart(document.getElementById('c-bar'),{type:'bar',data:{labels:['收入','支出','結餘'],datasets:[{data:[totInc,totExp,Math.max(0,net)],backgroundColor:['#0F5FA1','#C0392B',net>=0?'#2D5016':'#C0392B']}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{family:'Noto Sans TC',size:12}}},y:{ticks:{font:{family:'Noto Sans TC',size:11},callback:v=>s+v.toLocaleString()}}}}});
+  }
+}
+
+// ═══════════════ BOOK PAGE ═══════════════
+function renderBook(){
+  const book=S.books.find(b=>b.id===S.activeBook);
+  if(!book){renderOverview();return}
+  const isInc=book.type==='income';
+  const entries=(S.entries[book.id]||[]).sort((a,b)=>a.date.localeCompare(b.date));
+  const totM=entries.reduce((s,e)=>s+toMain(e.amount,e.currency||book.currency||'TWD'),0);
+  const budM=book.budget>0?toMain(book.budget,book.currency||'TWD'):0;
+  const rem=budM-totM;const pct=budM>0?Math.min(100,totM/budM*100):0;
+  const bc=pct>90?'#C0392B':pct>70?'#D4800A':'#2D5016';
+  const rc=rem>=0?(pct>70?'tf-warn':'tf-ok'):'tf-over';
+  const s=sym();
+
+  document.getElementById('main').innerHTML=`
+    <div class="topbar">
+      <div>
+        <div class="page-title">${tagIcon(book.tag)} ${book.name} <span class="period-badge ${PC[book.period]}">${PL[book.period]}</span> <span class="type-badge ${isInc?'badge-income':'badge-expense'}" style="font-size:11px;padding:2px 8px">${isInc?'收入':'支出'}</span></div>
+        <div class="page-subtitle">標籤：${book.tag} · 貨幣：${book.currency||'TWD'}${book.currency&&book.currency!==S.mainCur?' → 顯示為 '+S.mainCur:''}</div>
+      </div>
+      <div class="topbar-actions"><button class="btn" onclick="openEditBookModal('${book.id}')">✏ 編輯</button><button class="btn btn-danger btn-sm" onclick="deleteBook('${book.id}')">刪除</button></div>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-card"><div class="summary-label">${isInc?'總收入':'總支出'}</div><div class="summary-value ${isInc?'sv-income':'sv-negative'}">${s}${Math.round(totM).toLocaleString()}</div><div class="summary-sub">${entries.length} 筆${book.currency!==S.mainCur?' (已換算)':''}</div></div>
+      ${isInc?'':`<div class="summary-card"><div class="summary-label">預算</div><div class="summary-value">${s}${Math.round(budM).toLocaleString()}</div><div class="summary-sub">已用 ${pct.toFixed(1)}%</div><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${bc}"></div></div></div></div>
+      <div class="summary-card"><div class="summary-label">剩餘預算</div><div class="summary-value ${rem>=0?'sv-positive':'sv-negative'}">${s}${Math.round(rem).toLocaleString()}</div><div class="summary-sub">${rem>=0?'繼續加油 💪':'⚠ 已超支'}</div></div>`}
+    </div>
+    <div class="tabs">
+      <button class="tab-btn ${bookTab==='entries'?'active':''}" onclick="switchTab('entries',event)">記帳表格</button>
+      <button class="tab-btn ${bookTab==='chart'?'active':''}" onclick="switchTab('chart',event)">統計圖表</button>
+    </div>
+    <div id="tab-c"></div>`;
+  renderTab(book,entries,totM,rem,rc,isInc);
+}
+
+function switchTab(t,ev){
+  bookTab=t;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  ev.target.classList.add('active');
+  const book=S.books.find(b=>b.id===S.activeBook);if(!book)return;
+  const entries=(S.entries[book.id]||[]).sort((a,b)=>a.date.localeCompare(b.date));
+  const isInc=book.type==='income';
+  const totM=entries.reduce((s,e)=>s+toMain(e.amount,e.currency||book.currency||'TWD'),0);
+  const budM=book.budget>0?toMain(book.budget,book.currency||'TWD'):0;
+  const rem=budM-totM;const pct=budM>0?Math.min(100,totM/budM*100):0;
+  const rc=rem>=0?(pct>70?'tf-warn':'tf-ok'):'tf-over';
+  renderTab(book,entries,totM,rem,rc,isInc);
+}
+
+function renderTab(book,entries,totM,rem,rc,isInc){
+  const tc=document.getElementById('tab-c');if(!tc)return;
+  const s=sym();const bCur=book.currency||'TWD';
+
+  if(bookTab==='entries'){
+    const rows=entries.length===0
+      ?`<tr><td colspan="5"><div class="empty-state" style="padding:26px"><div class="empty-icon">✏️</div><div class="empty-text">還沒有記錄</div><div class="empty-hint">在下方新增第一筆</div></div></td></tr>`
+      :entries.map(e=>{
+        const ec=e.currency||bCur;
+        return `<tr>
+          <td class="td-date"><input class="edit-inp" value="${e.date}" type="date" onblur="upEntry('${book.id}','${e.id}','date',this.value)"></td>
+          <td><input class="edit-inp" value="${e.note}" placeholder="備註" onblur="upEntry('${book.id}','${e.id}','note',this.value)"></td>
+          <td class="td-curr"><select style="border:none;background:transparent;font-size:11.5px;color:var(--text3);font-family:inherit;cursor:pointer;outline:none" onchange="upEntry('${book.id}','${e.id}','currency',this.value)">${Object.keys(CUR).map(c=>`<option${ec===c?' selected':''}>${c}</option>`).join('')}</select></td>
+          <td class="td-amt${isInc?' td-amt-income':''}"><input class="edit-inp amt-inp" value="${e.amount}" type="number" min="0" onblur="upEntry('${book.id}','${e.id}','amount',this.value)"></td>
+          <td class="td-act"><button class="del-btn" onclick="delEntry('${book.id}','${e.id}')">×</button></td>
+        </tr>`;
+      }).join('');
+
+    tc.innerHTML=`<div class="table-wrap"><table>
+      <thead><tr><th>日期</th><th>備註</th><th>貨幣</th><th class="th-right">金額</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr class="tfoot-row"><td colspan="3" class="tf-lbl">合計 Total</td><td class="tf-val ${isInc?'tf-income':''}" colspan="2">${s}${Math.round(totM).toLocaleString()}</td></tr>
+        ${!isInc&&book.budget>0?`<tr class="tfoot-row"><td colspan="3" class="tf-lbl">預算剩餘</td><td class="tf-val ${rc}" colspan="2">${s}${Math.round(rem).toLocaleString()}</td></tr>`:''}
+      </tfoot>
+    </table>
+    <div class="add-row-wrap"><div class="add-row-form">
+      <input class="inp-date" id="new-date" type="date" value="${today()}">
+      <input class="inp-note" id="new-note" placeholder="備註" maxlength="50">
+      <select class="inp-curr" id="new-curr">${Object.keys(CUR).map(c=>`<option${c===bCur?' selected':''}>${c}</option>`).join('')}</select>
+      <input class="inp-amt" id="new-amt" type="number" placeholder="金額" min="0">
+      <button class="add-btn ${isInc?'add-btn-inc':'add-btn-exp'}" onclick="addEntry('${book.id}')">＋ 新增</button>
+    </div></div></div>`;
+  } else {
+    tc.innerHTML=`<div class="charts-grid">
+      <div class="chart-card" style="grid-column:1/-1"><div class="chart-title">每日${isInc?'收入':'支出'}走勢</div><div class="chart-wrap" style="height:200px"><canvas id="c-line"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">累計${isInc?'收入':'支出'}${!isInc&&book.budget>0?' vs 預算':''}</div><div class="chart-wrap"><canvas id="c-cum"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">每週${isInc?'收入':'支出'}</div><div class="chart-wrap"><canvas id="c-week"></canvas></div></div>
+    </div>`;
+    renderBookCharts(book,entries,isInc);
+  }
+}
+
+function renderBookCharts(book,entries,isInc){
+  if(!entries.length){document.getElementById('tab-c').innerHTML='<div class="empty-state"><div class="empty-icon">📈</div><div class="empty-text">還沒有資料</div></div>';return}
+  const s=sym();const col=isInc?'#0F5FA1':'#2D5016';const colL=isInc?'rgba(15,95,161,0.08)':'rgba(45,80,22,0.08)';
+  const byDate={};
+  entries.forEach(e=>{byDate[e.date]=(byDate[e.date]||0)+Math.round(toMain(e.amount,e.currency||book.currency||'TWD'))});
+  const dates=Object.keys(byDate).sort(),amounts=dates.map(d=>byDate[d]);
+  new Chart(document.getElementById('c-line'),{type:'line',data:{labels:dates,datasets:[{label:isInc?'收入':'支出',data:amounts,borderColor:col,backgroundColor:colL,pointBackgroundColor:col,pointRadius:4,tension:.3,fill:true}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{family:'Noto Sans TC',size:11}}},y:{ticks:{font:{family:'Noto Sans TC',size:11},callback:v=>s+v.toLocaleString()}}}}});
+  let cum=0;const cumA=amounts.map(a=>(cum+=a,cum));
+  const budget=book.budget>0?Math.round(toMain(book.budget,book.currency||'TWD')):0;
+  const ds=[{label:'累計',data:cumA,borderColor:col,fill:false,tension:.3,pointRadius:3}];
+  if(!isInc&&budget>0)ds.push({label:'預算上限',data:dates.map(()=>budget),borderColor:'#C0392B',borderDash:[6,4],fill:false,pointRadius:0});
+  new Chart(document.getElementById('c-cum'),{type:'line',data:{labels:dates,datasets:ds},options:{plugins:{legend:{labels:{font:{family:'Noto Sans TC',size:12}}}},scales:{x:{ticks:{font:{family:'Noto Sans TC',size:11}}},y:{ticks:{font:{family:'Noto Sans TC',size:11},callback:v=>s+v.toLocaleString()}}}}});
+  const wd={};entries.forEach(e=>{const wk='第'+Math.ceil(new Date(e.date).getDate()/7)+'週';wd[wk]=(wd[wk]||0)+Math.round(toMain(e.amount,e.currency||book.currency||'TWD'))});
+  const wks=Object.keys(wd);
+  new Chart(document.getElementById('c-week'),{type:'bar',data:{labels:wks,datasets:[{label:isInc?'收入':'支出',data:wks.map(w=>wd[w]),backgroundColor:isInc?'#0F5FA1':'#8B4513'}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{family:'Noto Sans TC',size:12}}},y:{ticks:{font:{family:'Noto Sans TC',size:11},callback:v=>s+v.toLocaleString()}}}}});
+}
+
+// ═══════════════ CURRENCY PAGE ═══════════════
+function renderCurrency(){
+  const rates={...BASE_RATES,...S.customRates};
+  const s=sym();
+  const rCards=Object.keys(CUR).map(c=>`<div class="rate-card"><div class="rate-code">${c}</div><div class="rate-val">${CUR[c].sym}1</div><div class="rate-note">= ${CUR[S.mainCur]?.sym}${(toMain(1,c)).toFixed(c==='TWD'?0:2)}</div></div>`).join('');
+
+  document.getElementById('main').innerHTML=`
+    <div class="topbar"><div><div class="page-title">貨幣換算</div><div class="page-subtitle">基準貨幣：${CUR[S.mainCur]?.name} · 可自訂匯率</div></div></div>
+    <div class="notif-section">
+      <div class="notif-title">📌 即時換算</div>
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div><div class="form-label" style="margin-bottom:5px">金額</div><input class="form-input" id="conv-amt" type="number" value="1000" style="width:120px" oninput="calcConv()"></div>
+        <div><div class="form-label" style="margin-bottom:5px">從</div><select class="form-input" id="conv-from" style="width:120px" onchange="calcConv()">${Object.keys(CUR).map(c=>`<option value="${c}">${c} ${CUR[c].sym}</option>`).join('')}</select></div>
+        <div style="padding-bottom:10px;font-size:18px;color:var(--text3)">→</div>
+        <div><div class="form-label" style="margin-bottom:5px">換算為</div><select class="form-input" id="conv-to" style="width:120px" onchange="calcConv()">${Object.keys(CUR).map(c=>`<option value="${c}"${c==='CNY'?' selected':''}>${c} ${CUR[c].sym}</option>`).join('')}</select></div>
+        <div><div class="form-label" style="margin-bottom:5px">結果</div><div class="form-input" id="conv-res" style="width:150px;background:var(--accent-light);font-family:'DM Mono',monospace;font-weight:500">—</div></div>
+      </div>
+    </div>
+    <div class="notif-section">
+      <div class="notif-title">📊 換算表（對 ${S.mainCur}）</div>
+      <div class="rates-grid">${rCards}</div>
+      <div style="font-size:12px;color:var(--text3)">💡 使用固定匯率，可在下方更新</div>
+    </div>
+    <div class="notif-section">
+      <div class="notif-title">⚙️ 自訂匯率（1 外幣 = ? 台幣 TWD）</div>
+      ${Object.keys(CUR).filter(c=>c!=='TWD').map(c=>`
+        <div class="notif-row">
+          <div class="notif-icon">${CUR[c].sym}</div>
+          <div class="notif-info"><div class="notif-info-title">${c} ${CUR[c].name}</div><div class="notif-info-desc">預設：1 ${c} = ${BASE_RATES[c]} TWD</div></div>
+          <div class="notif-controls"><input class="time-inp" id="rate-${c}" type="number" step="0.01" value="${S.customRates[c]||BASE_RATES[c]}" style="width:90px"><span style="font-size:12px;color:var(--text3)">TWD</span><button class="btn btn-sm" onclick="saveRate('${c}')">套用</button></div>
+        </div>`).join('')}
+    </div>`;
+  calcConv();
+}
+
+function calcConv(){
+  const amt=parseFloat(document.getElementById('conv-amt')?.value)||0;
+  const from=document.getElementById('conv-from')?.value||'TWD';
+  const to=document.getElementById('conv-to')?.value||'CNY';
+  const inTWD=toTWD(amt,from);
+  const res=inTWD/((S.customRates[to])||BASE_RATES[to]||1);
+  const el=document.getElementById('conv-res');if(el)el.textContent=CUR[to]?.sym+res.toFixed(2);
+}
+function saveRate(c){const v=parseFloat(document.getElementById('rate-'+c)?.value);if(!isNaN(v)&&v>0){S.customRates[c]=v;save();showToast('✓ 匯率已更新');renderCurrency()}}
+
+// ═══════════════ NOTIFICATION PAGE ═══════════════
+function renderNotif(){
+  const n=S.notif;
+  const logHtml=n.log.length===0?'<div style="font-size:12px;color:var(--text3);padding:6px 0">還沒有提醒記錄</div>'
+    :n.log.slice().reverse().slice(0,12).map(l=>`<div class="log-item"><div class="log-dot ${l.type==='daily'?'dot-daily':'dot-budget'}"></div><div class="log-time">${l.time}</div><div>${l.msg}</div></div>`).join('');
+
+  document.getElementById('main').innerHTML=`
+    <div class="topbar">
+      <div><div class="page-title">提醒設定</div><div class="page-subtitle">瀏覽器推送通知（需允許通知權限）</div></div>
+      <button class="btn btn-primary" onclick="reqPerm()">🔔 開啟通知權限</button>
+    </div>
+    <div class="notif-section">
+      <div class="notif-title">📅 定時記帳提醒</div>
+      <div class="notif-row">
+        <div class="notif-icon">⏰</div>
+        <div class="notif-info"><div class="notif-info-title">每天固定時間提醒記帳</div><div class="notif-info-desc">到時間推送通知，提醒你記錄今天的支出</div></div>
+        <div class="notif-controls">
+          <input class="time-inp" id="daily-time" type="time" value="${n.dailyTime}" onchange="updN('dailyTime',this.value)">
+          <label class="toggle-wrap"><input type="checkbox" ${n.dailyOn?'checked':''} onchange="togN('daily',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          <span class="status-badge ${n.dailyOn?'sb-on':'sb-off'}">${n.dailyOn?'已開啟':'已關閉'}</span>
+        </div>
+      </div>
+      ${n.dailyOn?`<div style="font-size:12px;color:var(--accent);margin-top:8px;padding:7px 12px;background:var(--accent-light);border-radius:8px">✓ 每天 ${n.dailyTime} 會提醒你記帳</div>`:''}
+    </div>
+    <div class="notif-section">
+      <div class="notif-title">💸 預算超標提醒</div>
+      <div class="notif-row">
+        <div class="notif-icon">⚠️</div>
+        <div class="notif-info"><div class="notif-info-title">支出達預算比例時提醒</div><div class="notif-info-desc">任一支出帳本達到設定比例時推送警告</div></div>
+        <div class="notif-controls">
+          <input class="pct-inp" id="budget-pct" type="number" min="50" max="100" value="${n.budgetPct}" onchange="updN('budgetPct',parseInt(this.value))">
+          <span style="font-size:13px;color:var(--text2)">%</span>
+          <label class="toggle-wrap"><input type="checkbox" ${n.budgetOn?'checked':''} onchange="togN('budget',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          <span class="status-badge ${n.budgetOn?'sb-on':'sb-off'}">${n.budgetOn?'已開啟':'已關閉'}</span>
+        </div>
+      </div>
+      ${n.budgetOn?`<div style="font-size:12px;color:var(--warning);margin-top:8px;padding:7px 12px;background:var(--warning-light);border-radius:8px">⚠ 任一帳本達預算 ${n.budgetPct}% 即提醒</div>`:''}
+      <div class="notif-row" style="margin-top:10px">
+        <div class="notif-icon">🧪</div>
+        <div class="notif-info"><div class="notif-info-title">測試通知</div><div class="notif-info-desc">立即發送一條測試通知</div></div>
+        <button class="btn btn-sm" onclick="testNotif()">發送測試</button>
+      </div>
+    </div>
+    <div class="notif-section">
+      <div class="notif-title">📋 提醒記錄</div>
+      <div class="notif-log"><div class="log-head">最近 12 筆</div>${logHtml}</div>
+    </div>`;
+}
+
+function updN(k,v){S.notif[k]=v;save()}
+function togN(type,on){
+  if(type==='daily')S.notif.dailyOn=on;else S.notif.budgetOn=on;
+  save();setupTimers();renderNotif();
+}
+function setupTimers(){
+  clearTimers();
+  if(S.notif.dailyOn){
+    const[h,m]=S.notif.dailyTime.split(':').map(Number);
+    const now=new Date(),tgt=new Date();tgt.setHours(h,m,0,0);
+    if(tgt<=now)tgt.setDate(tgt.getDate()+1);
+    notifTimer=setTimeout(()=>{fireN('daily','⏰ 記帳提醒','別忘了記錄今天的支出！');setInterval(()=>fireN('daily','⏰ 記帳提醒','別忘了記錄今天的支出！'),86400000)},tgt-now);
+  }
+  if(S.notif.budgetOn){budgetTimer=setInterval(checkBudget,300000);checkBudget()}
+}
+function clearTimers(){if(notifTimer){clearTimeout(notifTimer);notifTimer=null}if(budgetTimer){clearInterval(budgetTimer);budgetTimer=null}}
+function checkBudget(){
+  const thr=S.notif.budgetPct/100;
+  S.books.filter(b=>b.type==='expense'||!b.type).forEach(b=>{
+    if(!b.budget||b.budget<=0)return;
+    const sp=bookSpend(b.id),bm=toMain(b.budget,b.currency||'TWD');
+    if(sp/bm>=thr)fireN('budget','💸 預算提醒',`《${b.name}》已用 ${(sp/bm*100).toFixed(0)}% 預算`);
+  });
+}
+function fireN(type,title,body){
+  const now=new Date().toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  S.notif.log.push({type,time:now,msg:body});if(S.notif.log.length>50)S.notif.log.shift();save();
+  if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body});
+  showToast(title+': '+body);
+  if(page==='notif')renderNotif();
+}
+function testNotif(){reqPerm().then(()=>fireN('daily','🧪 測試通知','錢本本提醒功能正常運作！'))}
+async function reqPerm(){
+  if(!('Notification'in window)){showToast('此瀏覽器不支援通知');return}
+  if(Notification.permission==='granted'){showToast('✓ 通知權限已開啟');return}
+  const p=await Notification.requestPermission();
+  if(p==='granted')showToast('✓ 通知已開啟！');else showToast('⚠ 請在瀏覽器設定中允許通知');
+}
+
+// ═══════════════ CROSS PAGE ═══════════════
+function renderCross(){
+  if(!crossSel.length)crossSel=S.books.map(b=>b.id);
+  const s=sym();
+  const expB=S.books.filter(b=>b.type==='expense'||!b.type);
+  const incB=S.books.filter(b=>b.type==='income');
+  const sExp=expB.filter(b=>crossSel.includes(b.id));
+  const sInc=incB.filter(b=>crossSel.includes(b.id));
+  const totExp=sExp.reduce((t,b)=>t+bookSpend(b.id),0);
+  const totInc=sInc.reduce((t,b)=>t+bookSpend(b.id),0);
+  const net=totInc-totExp;
+
+  const mkChk=(b,cls)=>{
+    const amt=bookSpend(b.id);const ck=crossSel.includes(b.id);
+    return `<div class="book-check ${ck?cls:''}" onclick="togCross('${b.id}',this)">
+      <input type="checkbox" ${ck?'checked':''} onclick="event.stopPropagation()" onchange="togCross('${b.id}',this.closest('.book-check'))">
+      <span class="ck-label">${tagIcon(b.tag)} ${b.name}</span>
+      <span class="ck-amt">${s}${Math.round(amt).toLocaleString()}</span>
+    </div>`;
+  };
+
+  document.getElementById('main').innerHTML=`
+    <div class="topbar"><div><div class="page-title">跨帳本統計</div><div class="page-subtitle">勾選帳本進行合計分析</div></div></div>
+    <div class="section-header"><div class="section-title">💸 支出帳本</div></div>
+    <div class="cross-grid">${expB.map(b=>mkChk(b,'ck-exp')).join('')||'<div style="color:var(--text3);font-size:13px">無支出帳本</div>'}</div>
+    <div class="section-header"><div class="section-title">💰 收入帳本</div></div>
+    <div class="cross-grid">${incB.map(b=>mkChk(b,'ck-inc')).join('')||'<div style="color:var(--text3);font-size:13px">無收入帳本</div>'}</div>
+    <div class="net-banner" style="margin-top:18px">
+      <div class="net-item"><div class="net-lbl">選中收入</div><div class="net-val" style="color:var(--income)">${s}${Math.round(totInc).toLocaleString()}</div></div>
+      <div class="net-div"></div><div class="net-op">−</div><div class="net-div"></div>
+      <div class="net-item"><div class="net-lbl">選中支出</div><div class="net-val" style="color:var(--danger)">${s}${Math.round(totExp).toLocaleString()}</div></div>
+      <div class="net-div"></div><div class="net-op">=</div><div class="net-div"></div>
+      <div class="net-item"><div class="net-lbl">結餘</div><div class="net-val" style="color:${net>=0?'var(--accent)':'var(--danger)'}">${s}${Math.round(net).toLocaleString()}</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">選中支出佔比</div><div class="chart-wrap"><canvas id="cx-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">收支對比</div><div class="chart-wrap"><canvas id="cx-bar"></canvas></div></div>
+    </div>`;
+
+  const cls=['#2D5016','#8B4513','#B45309','#7C3AED','#0F766E','#0F5FA1'];
+  if(sExp.length)new Chart(document.getElementById('cx-pie'),{type:'doughnut',data:{labels:sExp.map(b=>b.name),datasets:[{data:sExp.map(b=>bookSpend(b.id)),backgroundColor:cls.slice(0,sExp.length),borderWidth:2,borderColor:'#fff'}]},options:{plugins:{legend:{position:'bottom',labels:{font:{family:'Noto Sans TC',size:12},padding:10}}},cutout:'58%'}});
+  new Chart(document.getElementById('cx-bar'),{type:'bar',data:{labels:['選中收入','選中支出','結餘'],datasets:[{data:[totInc,totExp,Math.max(0,net)],backgroundColor:['#0F5FA1','#C0392B',net>=0?'#2D5016':'#C0392B']}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{family:'Noto Sans TC',size:12}}},y:{ticks:{font:{family:'Noto Sans TC',size:11},callback:v=>s+v.toLocaleString()}}}}});
+}
+function togCross(id,el){const i=crossSel.indexOf(id);if(i>=0)crossSel.splice(i,1);else crossSel.push(id);renderCross()}
+
+// ═══════════════ ENTRY CRUD ═══════════════
+function addEntry(bookId){
+  const book=S.books.find(b=>b.id===bookId);
+  const date=document.getElementById('new-date').value;
+  const note=document.getElementById('new-note').value.trim();
+  const curr=document.getElementById('new-curr').value;
+  const amount=parseFloat(document.getElementById('new-amt').value);
+  if(!date||!note||isNaN(amount)||amount<=0){showToast('請填寫日期、備註和金額');return}
+  if(!S.entries[bookId])S.entries[bookId]=[];
+  S.entries[bookId].push({id:uid(),date,note,amount,currency:curr});
+  save();if(S.notif.budgetOn)checkBudget();renderBook();renderSidebar();
+}
+function upEntry(bookId,eid,field,value){
+  const e=(S.entries[bookId]||[]).find(e=>e.id===eid);if(!e)return;
+  if(field==='amount'){const v=parseFloat(value);if(!isNaN(v)&&v>=0)e.amount=v}else e[field]=value;
+  save();renderBook();renderSidebar();
+}
+function delEntry(bookId,eid){
+  if(!confirm('確定要刪除？'))return;
+  S.entries[bookId]=(S.entries[bookId]||[]).filter(e=>e.id!==eid);
+  save();renderBook();renderSidebar();
+}
+
+// ═══════════════ BOOK MODAL ═══════════════
+function selType(t){
+  S.bookType=t;
+  document.getElementById('type-exp').className='type-opt'+(t==='expense'?' sel-exp':'');
+  document.getElementById('type-inc').className='type-opt'+(t==='income'?' sel-inc':'');
+  document.getElementById('bm-save-btn').className='btn '+(t==='income'?'btn-income':'btn-primary');
+  document.getElementById('bm-budget-row').style.display=t==='income'?'none':'';
+  document.querySelectorAll('.tag-opt').forEach(to=>{
+    const tt=to.dataset.type;
+    to.style.display=(tt==='both'||tt===t)?'':'none';
+  });
+}
+function openNewBookModal(){
+  S.editBook=null;S.selTag=null;
+  document.getElementById('bm-title').textContent='新增帳本';
+  document.getElementById('bm-name').value='';
+  document.getElementById('bm-budget').value='';
+  document.getElementById('bm-period').value='month';
+  document.getElementById('bm-cur').value=S.mainCur;
+  document.querySelectorAll('.tag-opt').forEach(t=>t.classList.remove('selected'));
+  selType('expense');
+  document.getElementById('book-modal').classList.add('show');
+}
+function openEditBookModal(id){
+  const b=S.books.find(x=>x.id===id);if(!b)return;
+  S.editBook=id;S.selTag=b.tag;
+  document.getElementById('bm-title').textContent='編輯帳本';
+  document.getElementById('bm-name').value=b.name;
+  document.getElementById('bm-budget').value=b.budget||'';
+  document.getElementById('bm-period').value=b.period;
+  document.getElementById('bm-cur').value=b.currency||'TWD';
+  selType(b.type||'expense');
+  document.querySelectorAll('.tag-opt').forEach(t=>t.classList.toggle('selected',t.dataset.tag===b.tag));
+  document.getElementById('book-modal').classList.add('show');
+}
+function closeModal(){document.getElementById('book-modal').classList.remove('show')}
+function saveBook(){
+  const name=document.getElementById('bm-name').value.trim();
+  const budget=parseFloat(document.getElementById('bm-budget').value)||0;
+  const period=document.getElementById('bm-period').value;
+  const currency=document.getElementById('bm-cur').value;
+  const tag=S.selTag||'其他';const type=S.bookType;
+  if(!name){showToast('請輸入帳本名稱');return}
+  if(S.editBook){
+    const b=S.books.find(x=>x.id===S.editBook);if(b)Object.assign(b,{name,budget,period,currency,tag,type});
+  } else {
+    const nb={id:uid(),name,tag,period,budget,type,currency};
+    S.books.push(nb);S.entries[nb.id]=[];S.activeBook=nb.id;
+  }
+  save();closeModal();renderSidebar();showPage('book',S.activeBook);
+}
+function deleteBook(id){
+  if(!confirm('確定要刪除此帳本？'))return;
+  S.books=S.books.filter(b=>b.id!==id);delete S.entries[id];save();
+  S.activeBook=S.books[0]?.id||null;renderSidebar();
+  S.activeBook?showPage('book',S.activeBook):showPage('overview');
+}
+document.getElementById('bm-tags').addEventListener('click',e=>{
+  const o=e.target.closest('.tag-opt');if(!o)return;
+  document.querySelectorAll('.tag-opt').forEach(t=>t.classList.remove('selected'));
+  o.classList.add('selected');S.selTag=o.dataset.tag;
+});
+function addCustomTag(){
+  const v=document.getElementById('bm-custom-tag').value.trim();if(!v)return;
+  const ex=document.querySelector(`.tag-opt[data-tag="${v}"]`);if(ex){ex.click();return}
+  const el=document.createElement('div');
+  el.className='tag-opt selected';el.dataset.tag=v;el.dataset.type=S.bookType;el.textContent='🏷 '+v;
+  document.querySelectorAll('.tag-opt').forEach(t=>t.classList.remove('selected'));
+  document.getElementById('bm-tags').appendChild(el);S.selTag=v;
+  document.getElementById('bm-custom-tag').value='';
+}
+document.getElementById('book-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+
+// ═══════════════ EXPORT ═══════════════
+function exportCSV(){
+  let csv='\uFEFF帳本,類型,標籤,貨幣,日期,備註,原始金額,換算'+S.mainCur+'\n';
+  S.books.forEach(b=>(S.entries[b.id]||[]).sort((a,c)=>a.date.localeCompare(c.date)).forEach(e=>{
+    csv+=`"${b.name}","${b.type==='income'?'收入':'支出'}","${b.tag}","${e.currency||b.currency||'TWD'}","${e.date}","${e.note}",${e.amount},${Math.round(toMain(e.amount,e.currency||b.currency||'TWD'))}\n`;
+  }));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));a.download='錢本本_'+today()+'.csv';a.click();showToast('✓ CSV 已匯出');
+}
+
+// ═══════════════ INIT ═══════════════
+load();renderSidebar();setupTimers();
+S.activeBook=S.books[0]?.id||null;
+S.activeBook?showPage('book',S.activeBook):showPage('overview');
+</script>
+</body>
+</html>
